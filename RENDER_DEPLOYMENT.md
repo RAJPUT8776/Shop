@@ -16,31 +16,72 @@ npm start
 
 Add these environment variables in your Render dashboard:
 
+#### Database & Core Settings
+
 1. **DATABASE_URL** (Required)
    ```
    postgresql://discord_74x1_user:SFwc5eYFfmIothpZCXOfFMjcdPkSZU1O@dpg-d3scu4c9c44c73cn6i6g-a.singapore-postgres.render.com/discord_74x1
    ```
 
-2. **SESSION_SECRET** (Required)
-   ```
-   Generate a random secure string (e.g., use: openssl rand -base64 32)
-   Example: kJ8vN2mQ9xR4tP6wY1zC5dF7gH3jL8nM0pS2vX4bA6c=
-   ```
-
-3. **NODE_ENV** (Required)
-   ```
-   production
-   ```
-
-4. **PGSSLMODE** (Required for database SSL)
+2. **PGSSLMODE** (Required)
    ```
    require
    ```
 
-5. **PORT** (Optional - Render sets this automatically)
+3. **SESSION_SECRET** (Required)
    ```
-   Leave empty - Render will set this
+   Generate using: openssl rand -base64 32
+   Example: kJ8vN2mQ9xR4tP6wY1zC5dF7gH3jL8nM0pS2vX4bA6c=
    ```
+
+4. **NODE_ENV** (Required)
+   ```
+   production
+   ```
+
+#### SMTP Email Configuration (Required for order emails)
+
+5. **SMTP_HOST** (Required)
+   ```
+   smtp.gmail.com
+   (or your email provider's SMTP server)
+   ```
+
+6. **SMTP_PORT** (Required)
+   ```
+   587
+   ```
+
+7. **SMTP_USER** (Required)
+   ```
+   your-email@gmail.com
+   ```
+
+8. **SMTP_PASSWORD** (Required)
+   ```
+   Your email app password
+   Gmail: Create at https://myaccount.google.com/apppasswords
+   NOT your regular Gmail password!
+   ```
+
+9. **SMTP_FROM_EMAIL** (Optional)
+   ```
+   noreply@yourstore.com
+   (defaults to SMTP_USER if not set)
+   ```
+
+10. **SMTP_FROM_NAME** (Optional)
+    ```
+    Discord Store
+    (display name in emails)
+    ```
+
+#### Auto-configured by Render
+
+11. **PORT** (Auto-set by Render)
+    ```
+    Leave empty - Render automatically sets this
+    ```
 
 ---
 
@@ -127,6 +168,13 @@ Your Render PostgreSQL database should have automatic backups enabled. Verify in
 ### Session Issues
 - Make sure SESSION_SECRET is set and is a strong random string
 - Verify NODE_ENV is set to "production"
+
+### Email Sending Fails
+- Verify SMTP_USER and SMTP_PASSWORD are correct
+- For Gmail: Must use App Password (not regular password) - requires 2FA enabled
+- Check SMTP_HOST and SMTP_PORT match your email provider
+- Test email credentials separately before deploying
+- Check Render logs for specific email error messages
 
 ---
 
