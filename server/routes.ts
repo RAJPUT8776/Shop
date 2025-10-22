@@ -307,6 +307,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get codes for each product and mark as used
       const itemsWithCodes = await Promise.all(
         orderItems.map(async (item) => {
+          // Check if codes are already assigned to this order item
+          if (item.deliveredCodes && item.deliveredCodes.length > 0) {
+            return {
+              productName: item.productName,
+              codes: item.deliveredCodes,
+            };
+          }
+
+          // Get new codes if not already assigned
           const codes = await storage.getAvailableCodesForProduct(
             item.productId,
             item.quantity
