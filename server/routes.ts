@@ -371,6 +371,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/orders/:id/cancel", requireAdmin, async (req, res) => {
+    try {
+      const order = await storage.getOrderById(req.params.id);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+
+      if (order.status === "cancelled") {
+        return res.status(400).json({ error: "Order already cancelled" });
+      }
+
+      if (order.status === "confirmed") {
+        return res.status(400).json({ error: "Cannot cancel confirmed order" });
+      }
+
+      const updatedOrder = await storage.updateOrderStatus(
+        order.id,
+        "cancelled"
+      );
+
+      res.json(updatedOrder);
+    } catch (error) {
+      console.error("Cancel order error:", error);
+      res.status(500).json({ error: error instanceof Error ? error.message : "Failed to cancel order" });
+    }
+  });
+
   // Feedback routes
   app.get("/api/feedback", requireAdmin, async (req, res) => {
     try {
