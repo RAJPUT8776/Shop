@@ -20,7 +20,7 @@ declare module 'http' {
 
 declare module 'express-session' {
   interface SessionData {
-    adminId?: number;
+    adminId?: string;
     adminUsername?: string;
   }
 }
