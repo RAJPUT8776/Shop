@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Eye, CheckCircle } from "lucide-react";
+import { Eye, CheckCircle, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Order, OrderItem } from "@shared/schema";
@@ -52,6 +52,27 @@ export default function AdminOrders() {
     },
   });
 
+  const cancelOrderMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      return apiRequest("POST", `/api/orders/${orderId}/cancel`, undefined);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      toast({
+        title: "Success",
+        description: "Order has been cancelled",
+      });
+      setDialogOpen(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to cancel order",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleViewOrder = (order: OrderWithItems) => {
     setSelectedOrder(order);
     setDialogOpen(true);
@@ -60,6 +81,12 @@ export default function AdminOrders() {
   const handleConfirmOrder = () => {
     if (selectedOrder) {
       confirmOrderMutation.mutate(selectedOrder.id);
+    }
+  };
+
+  const handleCancelOrder = () => {
+    if (selectedOrder) {
+      cancelOrderMutation.mutate(selectedOrder.id);
     }
   };
 
@@ -251,6 +278,15 @@ export default function AdminOrders() {
                 <div className="flex justify-end gap-2 pt-4">
                   <Button variant="outline" onClick={() => setDialogOpen(false)}>
                     Close
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={handleCancelOrder}
+                    disabled={cancelOrderMutation.isPending}
+                    data-testid="button-cancel-order"
+                  >
+                    <XCircle className="mr-2 h-4 w-4" />
+                    {cancelOrderMutation.isPending ? "Cancelling..." : "Cancel Order"}
                   </Button>
                   <Button
                     onClick={handleConfirmOrder}
