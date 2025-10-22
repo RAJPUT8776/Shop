@@ -1,41 +1,47 @@
-import { Resend } from 'resend';
+import nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 
-let connectionSettings: any;
-
-async function getCredentials() {
-  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME
-  const xReplitToken = process.env.REPL_IDENTITY 
-    ? 'repl ' + process.env.REPL_IDENTITY 
-    : process.env.WEB_REPL_RENEWAL 
-    ? 'depl ' + process.env.WEB_REPL_RENEWAL 
-    : null;
-
-  if (!xReplitToken) {
-    throw new Error('X_REPLIT_TOKEN not found for repl/depl');
-  }
-
-  connectionSettings = await fetch(
-    'https://' + hostname + '/api/v2/connection?include_secrets=true&connector_names=resend',
-    {
-      headers: {
-        'Accept': 'application/json',
-        'X_REPLIT_TOKEN': xReplitToken
-      }
-    }
-  ).then(res => res.json()).then(data => data.items?.[0]);
-
-  if (!connectionSettings || (!connectionSettings.settings.api_key)) {
-    throw new Error('Resend not connected');
-  }
-  return {apiKey: connectionSettings.settings.api_key, fromEmail: connectionSettings.settings.from_email};
+interface EmailConfig {
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpPassword: string;
+  fromEmail: string;
+  fromName: string;
 }
 
-async function getUncachableResendClient() {
-  const credentials = await getCredentials();
+function getEmailConfig(): EmailConfig {
+  const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPassword = process.env.SMTP_PASSWORD;
+  const fromEmail = process.env.SMTP_FROM_EMAIL || smtpUser || 'noreply@yourstore.com';
+  const fromName = process.env.SMTP_FROM_NAME || 'Discord Store';
+
+  if (!smtpUser || !smtpPassword) {
+    throw new Error('SMTP credentials not configured. Please set SMTP_USER and SMTP_PASSWORD environment variables.');
+  }
+
   return {
-    client: new Resend(credentials.apiKey),
-    fromEmail: connectionSettings.settings.from_email
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPassword,
+    fromEmail,
+    fromName,
   };
+}
+
+function createTransporter(config: EmailConfig): Transporter {
+  return nodemailer.createTransport({
+    host: config.smtpHost,
+    port: config.smtpPort,
+    secure: config.smtpPort === 465, // true for 465, false for other ports
+    auth: {
+      user: config.smtpUser,
+      pass: config.smtpPassword,
+    },
+  });
 }
 
 export async function sendProductCodesEmail(
@@ -45,7 +51,8 @@ export async function sendProductCodesEmail(
   items: Array<{ productName: string; codes: string[] }>
 ) {
   try {
-    const { client, fromEmail } = await getUncachableResendClient();
+    const config = getEmailConfig();
+    const transporter = createTransporter(config);
 
     const codesHtml = items
       .map(
@@ -102,15 +109,16 @@ export async function sendProductCodesEmail(
       </html>
     `;
 
-    const response = await client.emails.send({
-      from: fromEmail,
+    const info = await transporter.sendMail({
+      from: `"${config.fromName}" <${config.fromEmail}>`,
       to: toEmail,
       subject: `Your Discord Store Order ${orderId} is Ready!`,
+      text: `Your Discord Store order ${orderId} is ready! Please view this email in HTML to see your product codes.`,
       html: fullHtml,
     });
 
-    console.log('Email sent successfully:', response);
-    return { success: true };
+    console.log('Email sent successfully:', info.messageId);
+    return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error('Failed to send email:', error);
     throw error;
