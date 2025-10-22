@@ -11,12 +11,12 @@ async function seed() {
     
     if (existingAdmins.length === 0) {
       // Create default admin user
-      const hashedPassword = await bcrypt.hash("admin123", 10);
+      const hashedPassword = await bcrypt.hash("Admin@2024", 10);
       await db.insert(admins).values({
-        username: "admin",
+        username: "Admin@2024",
         password: hashedPassword,
       });
-      console.log("✓ Created default admin user (username: admin, password: admin123)");
+      console.log("✓ Created default admin user (username: Admin@2024, password: Admin@2024)");
     } else {
       console.log("✓ Admin user already exists");
     }
