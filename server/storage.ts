@@ -1,6 +1,6 @@
 // Referenced from javascript_database blueprint
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import {
   admins,
   products,
@@ -109,8 +109,7 @@ export class DatabaseStorage implements IStorage {
     return db
       .select()
       .from(productCodes)
-      .where(eq(productCodes.productId, productId))
-      .where(eq(productCodes.isUsed, false))
+      .where(and(eq(productCodes.productId, productId), eq(productCodes.isUsed, false)))
       .limit(quantity);
   }
 
@@ -127,8 +126,7 @@ export class DatabaseStorage implements IStorage {
     const codes = await db
       .select()
       .from(productCodes)
-      .where(eq(productCodes.productId, productId))
-      .where(eq(productCodes.isUsed, false));
+      .where(and(eq(productCodes.productId, productId), eq(productCodes.isUsed, false)));
     return codes.length;
   }
 
