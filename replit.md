@@ -10,7 +10,7 @@ This is a full-stack e-commerce marketplace for selling Discord-related digital 
 - Database: PostgreSQL via Neon serverless
 - ORM: Drizzle
 - UI: Shadcn/ui components with Tailwind CSS
-- Email: Resend API for order confirmations
+- Email: Nodemailer (SMTP) for order confirmations
 
 ## User Preferences
 
@@ -124,10 +124,12 @@ Preferred communication style: Simple, everyday language.
 
 ### External Dependencies
 
-**Email Service:** Resend
-- Connector-based configuration via Replit
+**Email Service:** Nodemailer (SMTP)
+- Uses standard SMTP protocol for email delivery
+- Configured via environment variables (SMTP_USER, SMTP_PASSWORD, SMTP_FROM_NAME)
+- Supports Gmail, Outlook, and other SMTP providers
 - Sends product codes to customers after order confirmation
-- Dynamic credentials fetching (never cached)
+- Free to use with personal email accounts (no domain required)
 
 **Database:** Neon Serverless PostgreSQL
 - WebSocket-based connection pooling
