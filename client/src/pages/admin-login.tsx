@@ -16,13 +16,14 @@ export default function AdminLogin() {
 
   const loginMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("POST", "/api/admin/login", {
+      const response = await apiRequest("POST", "/api/admin/login", {
         username,
         password,
       });
+      return await response.json();
     },
-    onSuccess: (response) => {
-      if (response.success) {
+    onSuccess: (data) => {
+      if (data.success) {
         // Invalidate auth check query to refresh session status
         queryClient.invalidateQueries({ queryKey: ["/api/admin/check"] });
         setLocation("/admin");
