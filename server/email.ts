@@ -1,47 +1,4 @@
-import { Resend } from 'resend';
-
-let connectionSettings: any;
-
-async function getCredentials() {
-  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
-  const xReplitToken = process.env.REPL_IDENTITY
-    ? 'repl ' + process.env.REPL_IDENTITY
-    : process.env.WEB_REPL_RENEWAL
-    ? 'depl ' + process.env.WEB_REPL_RENEWAL
-    : null;
-
-  if (!xReplitToken) {
-    throw new Error('X_REPLIT_TOKEN not found for repl/depl');
-  }
-
-  connectionSettings = await fetch(
-    'https://' + hostname + '/api/v2/connection?include_secrets=true&connector_names=resend',
-    {
-      headers: {
-        'Accept': 'application/json',
-        'X_REPLIT_TOKEN': xReplitToken
-      }
-    }
-  ).then(res => res.json()).then(data => data.items?.[0]);
-
-  if (!connectionSettings || (!connectionSettings.settings.api_key)) {
-    throw new Error('Resend not connected');
-  }
-  return {
-    apiKey: connectionSettings.settings.api_key,
-    fromEmail: connectionSettings.settings.from_email
-  };
-}
-
-// WARNING: Never cache this client.
-// Access tokens expire, so a new client must be created each time.
-export async function getUncachableResendClient() {
-  const credentials = await getCredentials();
-  return {
-    client: new Resend(credentials.apiKey),
-    fromEmail: connectionSettings.settings.from_email
-  };
-}
+import emailjs from '@emailjs/nodejs';
 
 export async function sendProductCodesEmail(
   toEmail: string,
@@ -50,7 +7,22 @@ export async function sendProductCodesEmail(
   items: Array<{ productName: string; codes: string[] }>
 ) {
   try {
-    const { client, fromEmail } = await getUncachableResendClient();
+    const serviceId = process.env.EMAILJS_SERVICE_ID;
+    const templateId = process.env.EMAILJS_TEMPLATE_ID;
+    const publicKey = process.env.EMAILJS_PUBLIC_KEY;
+    const privateKey = process.env.EMAILJS_PRIVATE_KEY;
+
+    if (!serviceId || !templateId || !publicKey || !privateKey) {
+      throw new Error('EmailJS credentials not configured. Please add EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, and EMAILJS_PRIVATE_KEY to your environment variables.');
+    }
+
+    // Format codes for the email template
+    const codesText = items
+      .map((item) => {
+        const codesList = item.codes.map((code) => `  - ${code}`).join('\n');
+        return `${item.productName}:\n${codesList}`;
+      })
+      .join('\n\n');
 
     const codesHtml = items
       .map(
@@ -65,7 +37,7 @@ export async function sendProductCodesEmail(
       )
       .join('');
 
-    const html = `
+    const fullHtml = `
       <!DOCTYPE html>
       <html>
         <head>
@@ -107,13 +79,26 @@ export async function sendProductCodesEmail(
       </html>
     `;
 
-    await client.emails.send({
-      from: fromEmail,
-      to: toEmail,
-      subject: `Your Discord Store Order ${orderId} - Product Codes Inside`,
-      html,
-    });
+    // Send email using EmailJS
+    const response = await emailjs.send(
+      serviceId,
+      templateId,
+      {
+        to_email: toEmail,
+        to_name: discordUsername,
+        discord_username: discordUsername,
+        order_id: orderId,
+        product_codes: codesText,
+        product_codes_html: codesHtml,
+        message_html: fullHtml,
+      },
+      {
+        publicKey: publicKey,
+        privateKey: privateKey,
+      }
+    );
 
+    console.log('Email sent successfully:', response);
     return { success: true };
   } catch (error) {
     console.error('Failed to send email:', error);
