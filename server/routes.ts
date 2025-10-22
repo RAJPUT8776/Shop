@@ -336,20 +336,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
 
-      // Send email with codes
-      await sendProductCodesEmail(
-        order.email,
-        order.discordUsername,
-        order.id,
-        itemsWithCodes
-      );
-
-      // Update order status
+      // Update order status first
       const updatedOrder = await storage.updateOrderStatus(
         order.id,
         "confirmed",
         new Date()
       );
+
+      // Try to send email with codes (non-blocking)
+      try {
+        await sendProductCodesEmail(
+          order.email,
+          order.discordUsername,
+          order.id,
+          itemsWithCodes
+        );
+      } catch (emailError) {
+        console.error("Failed to send confirmation email:", emailError);
+      }
 
       res.json(updatedOrder);
     } catch (error) {
