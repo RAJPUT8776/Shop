@@ -33,15 +33,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Upload } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Plus, Pencil, Trash2, Upload, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { PRODUCT_CATEGORIES } from "@shared/schema";
-import type { Product } from "@shared/schema";
+import type { Product, ProductCode } from "@shared/schema";
 
 export default function AdminProducts() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [codesDialogOpen, setCodesDialogOpen] = useState(false);
+  const [viewingProductId, setViewingProductId] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -56,6 +59,11 @@ export default function AdminProducts() {
 
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
+  });
+
+  const { data: productCodes } = useQuery<ProductCode[]>({
+    queryKey: ["/api/products", viewingProductId, "codes"],
+    enabled: !!viewingProductId && codesDialogOpen,
   });
 
   const createProductMutation = useMutation({
@@ -142,7 +150,7 @@ export default function AdminProducts() {
       name: product.name,
       description: product.description || "",
       price: product.price,
-      category: product.category,
+      category: product.category as string,
       stock: product.stock.toString(),
       codes: "",
     });
@@ -264,7 +272,7 @@ export default function AdminProducts() {
                           <Label htmlFor="category">Category</Label>
                           <Select
                             value={formData.category}
-                            onValueChange={(value) =>
+                            onValueChange={(value: string) =>
                               setFormData({ ...formData, category: value })
                             }
                           >
@@ -407,6 +415,17 @@ export default function AdminProducts() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
+                                  onClick={() => {
+                                    setViewingProductId(product.id);
+                                    setCodesDialogOpen(true);
+                                  }}
+                                  data-testid={`button-view-codes-${product.id}`}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   onClick={() => handleEditProduct(product)}
                                   data-testid={`button-edit-${product.id}`}
                                 >
@@ -445,6 +464,71 @@ export default function AdminProducts() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* View Codes Dialog */}
+              <Dialog open={codesDialogOpen} onOpenChange={setCodesDialogOpen}>
+                <DialogContent className="max-w-3xl max-h-[80vh]">
+                  <DialogHeader>
+                    <DialogTitle>Product Codes</DialogTitle>
+                    <DialogDescription>
+                      View all codes for this product. Available codes will be automatically sent when orders are confirmed.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <ScrollArea className="max-h-[500px] pr-4">
+                    {productCodes && productCodes.length > 0 ? (
+                      <div className="space-y-2">
+                        {productCodes.map((code, index) => (
+                          <div
+                            key={code.id}
+                            className="flex items-center justify-between p-3 border rounded-md bg-card"
+                            data-testid={`code-row-${index}`}
+                          >
+                            <div className="flex-1 font-mono text-sm">
+                              {code.code}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {code.isUsed ? (
+                                <>
+                                  <Badge variant="destructive">Used</Badge>
+                                  {code.usedAt && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {new Date(code.usedAt).toLocaleDateString()}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <Badge variant="default">Available</Badge>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 text-muted-foreground">
+                        No codes added yet. Edit the product to add codes.
+                      </div>
+                    )}
+                  </ScrollArea>
+                  <DialogFooter>
+                    <div className="flex items-center justify-between w-full">
+                      <div className="text-sm text-muted-foreground">
+                        {productCodes && (
+                          <>
+                            <span className="font-medium">
+                              {productCodes.filter(c => !c.isUsed).length}
+                            </span>{" "}
+                            available of{" "}
+                            <span className="font-medium">{productCodes.length}</span> total
+                          </>
+                        )}
+                      </div>
+                      <Button onClick={() => setCodesDialogOpen(false)}>
+                        Close
+                      </Button>
+                    </div>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           </main>
         </div>

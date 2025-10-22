@@ -42,6 +42,7 @@ export interface IStorage {
   getAvailableCodesForProduct(productId: string, quantity: number): Promise<ProductCode[]>;
   markCodesAsUsed(codeIds: string[], orderId: string): Promise<void>;
   getProductCodeCount(productId: string): Promise<number>;
+  getProductCodes(productId: string): Promise<ProductCode[]>;
 
   // Order methods
   getAllOrders(): Promise<Order[]>;
@@ -128,6 +129,14 @@ export class DatabaseStorage implements IStorage {
       .from(productCodes)
       .where(and(eq(productCodes.productId, productId), eq(productCodes.isUsed, false)));
     return codes.length;
+  }
+
+  async getProductCodes(productId: string): Promise<ProductCode[]> {
+    return db
+      .select()
+      .from(productCodes)
+      .where(eq(productCodes.productId, productId))
+      .orderBy(desc(productCodes.createdAt));
   }
 
   // Order methods

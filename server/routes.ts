@@ -212,6 +212,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/products/:id/codes", requireAdmin, async (req, res) => {
+    try {
+      const codes = await storage.getProductCodes(req.params.id);
+      res.json(codes);
+    } catch (error) {
+      console.error("Get product codes error:", error);
+      res.status(500).json({ error: "Failed to fetch product codes" });
+    }
+  });
+
   // Order routes
   app.get("/api/orders", requireAdmin, async (req, res) => {
     try {
